@@ -30,8 +30,6 @@ public class Main {
         System.out.println("7) Число отрицательное "+int7+"?");
         System.out.println(isNegative(int7));
 
-
-
         String str8 = "Apple";
         int n8 = 3;
         System.out.println("8) Напечатать строку " + str8 + " " + n8 + " раз");
