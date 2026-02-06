@@ -112,7 +112,7 @@ public class MainPage {
 
     public void fillPhoneOnly(String phone) {
         phoneInput.clear();
-        phoneInput.sendKeys("297777777");
+        phoneInput.sendKeys(phone);
     }
 
     public void clickContinueButton() {
