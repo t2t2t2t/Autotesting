@@ -1,55 +1,50 @@
-import io.github.bonigarcia.wdm.WebDriverManager;
-import org.junit.jupiter.api.*;
+package Test;
+
+import Hook.Hook;
+import io.qameta.allure.Description;
+import io.qameta.allure.Epic;
+import io.qameta.allure.Feature;
+import io.qameta.allure.Story;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
-import org.openqa.selenium.JavascriptExecutor;
-import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
-import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
-import study.kireeva.autotesting.MainPage;
-import study.kireeva.autotesting.PaymentPage;
+import Page.MainPage;
+import Page.PaymentPage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-public class Main {
 
-    private WebDriver driver;
-    private WebDriverWait wait;
+@Epic("Онлайн-оплата на сайте МТС")
+@Feature("UI-тесты формы пополнения")
+public class MainTest extends Hook {
 
-    private MainPage mainPage;
+
     private PaymentPage paymentPage;
+    private MainPage mainPage;
 
-    @BeforeAll
-    public static void setupClass() {
-        WebDriverManager.chromedriver().setup();
-    }
 
     @BeforeEach
-    public void setUp() throws InterruptedException {
-        driver = new ChromeDriver();
-        driver.manage().window().maximize();
-        wait = new WebDriverWait(driver, 15);
-        driver.get("https://mts.by");
+    void initPages() {
         mainPage = new MainPage(driver);
-
-        WebElement cookieModal = wait.until(ExpectedConditions.visibilityOfElementLocated(
-                By.xpath("//div[contains(@class, 'cookie')]//button[contains(text(), 'Принять')] | " +
-                        "//button[contains(., 'Принять') and contains(@class, 'accept')]")
-        ));
-        cookieModal.click();
-        Thread.sleep(1000);
     }
 
     @Test
     @DisplayName("Проверка отображения заголовка блока 'Онлайн пополнение'")
+    @Story("Отображение элементов интерфейса")
+    @Description("Проверяем, что заголовок 'Онлайн пополнение без комиссии' отображается корректно")
     void testBlockTitleIsDisplayed() {
-        assertTrue(mainPage.isBlockTitleDisplayed());
+        assertTrue(mainPage.isTitleDisplayed());
+        assertEquals("Онлайн пополнение\n" + "без комиссии", mainPage.getTitleText());
     }
 
     @Test
     @DisplayName("Проверка наличия 5 SVG-логотипов партнёров")
+    @Story("Отображение элементов интерфейса")
+    @Description("Проверяем количество и формат логотипов партнёров")
     void testPartnerLogos() {
         assertEquals(5, mainPage.getPartnerLogoCount());
         assertTrue(mainPage.areAllLogosSvg());
@@ -57,6 +52,8 @@ public class Main {
 
     @Test
     @DisplayName("Проверка работы ссылки")
+    @Story("Навигация")
+    @Description("Клик по ссылке 'Подробнее' должен перенаправлять на страницу условий оплаты")
     public void testLink() {
 
         String expectedUrl = "https://www.mts.by/help/poryadok-oplaty-i-bezopasnost-internet-platezhey/";
@@ -64,12 +61,27 @@ public class Main {
         mainPage.clickMoreInfoLink();
         wait.until(ExpectedConditions.urlToBe(expectedUrl));
 
+        WebElement pageTitle = wait.until(
+                ExpectedConditions.visibilityOfElementLocated(
+                        By.xpath("//h3[contains(text(), '\n" +
+                                "\t\tОплата банковской картой\n" +
+                                "\t')]")
+                )
+        );
+
+        assertTrue(pageTitle.isDisplayed());
+
         assertEquals(expectedUrl, driver.getCurrentUrl().trim());
+
+        driver.switchTo().defaultContent();
     }
 
 
     @Test
-    @DisplayName("Заполнение номера")
+    @DisplayName("Заполнение номера без суммы")
+    @Story("Валидация формы")
+    @Description("Если указать только номер телефона и нажать 'Продолжить', поле суммы должно быть обязательным")
+
     public void testInput() {
 
         mainPage.waitPaySection();
@@ -83,6 +95,8 @@ public class Main {
 
     @Test
     @DisplayName("Проверка placeholder'ов во всех вкладках оплаты")
+    @Story("Интерфейс формы оплаты")
+    @Description("Placeholder'ы должны соответствовать ожидаемым значениям в каждой вкладке")
     void testPlaceholdersInAllTabs() {
         mainPage.openTab("Услуги связи");
         assertTrue(mainPage.checkPhone("Номер телефона"));
@@ -108,7 +122,9 @@ public class Main {
 
 
     @Test
-    @DisplayName("Проверка окна оплаты'")
+    @DisplayName("Проверка окна оплаты")
+    @Story("Форма оплаты")
+    @Description("После ввода данных должна открыться модалка с корректными данными и плейсхолдерами")
     void testMobilePaymentModal() {
         mainPage.openTab("Услуги связи");
 
@@ -130,13 +146,10 @@ public class Main {
 
         assertTrue(paymentPage.getPayButtonText().contains("10.00 BYN"),
                 "Кнопка должна содержать сумму: " + paymentPage.getPayButtonText());
+        driver.switchTo().defaultContent();
 
     }
 
-    @AfterEach
-    public void tearDown() {
-        if (driver != null) {
-            driver.quit();
-        }
-    }
+
+
 }
